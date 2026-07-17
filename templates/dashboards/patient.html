@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Patient Dashboard — Graphene Trace{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>My Pressure Dashboard</h2>
+        <p class="subtitle">Welcome back, {{ user.get_full_name|default:user.username }}</p>
+    </div>
+</div>
+
+<div class="row g-4">
+  {% if summary %}
+    <div class="col-12">
+        <div class="gt-card">
+            <div class="gt-card-body d-flex gap-3 align-items-start">
+                <i class="bi bi-chat-quote fs-4 text-primary"></i>
+                <div><strong>Your summary</strong><p class="mb-0 mt-1 text-muted">{{ summary }}</p></div>
+            </div>
+        </div>
+    </div>
+  {% endif %}
+
+  {% if alerts %}
+    <div class="col-12">
+        {% for alert in alerts %}
+        <div class="gt-card alert-banner mb-2">
+            <div class="gt-card-body py-3">
+                <strong><i class="bi bi-exclamation-triangle text-danger"></i> {{ alert.get_severity_display }} Alert</strong> — {{ alert.message }}
+                <small class="text-muted d-block mt-1">{{ alert.timestamp }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+  {% endif %}
+
+    <div class="col-lg-8">
+        <div class="gt-card">
+            <div class="gt-card-header">
+                <h5>Live Pressure Heatmap</h5>
+                <div class="small">
+                    <span class="legend-dot" style="background:#2166ac"></span>Low
+                    <span class="legend-dot" style="background:#1a9850"></span>Med
+                    <span class="legend-dot" style="background:#fee08b"></span>High
+                    <span class="legend-dot" style="background:#d73027"></span>Danger
+                </div>
+            </div>
+            <div class="gt-card-body">
+            <div id="heatmap-container"></div>
+            <div class="mt-3">
+                <label class="form-label fw-semibold small">Timeline</label>
+                <input type="range" class="form-range timeline-slider" id="frame-slider" min="0" max="0" value="0">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span id="frame-time">—</span>
+                    <span id="frame-index-label">Frame 0</span>
+                </div>
+            </div>
+            <div class="mt-3">
+                <label class="form-label fw-semibold small">Session</label>
+                <select id="session-select" class="form-select">
+                    {% for session in sessions %}
+                    <option value="{{ session.id }}" {% if latest_session and session.id == latest_session.id %}selected{% endif %}>
+                        {{ session.date }} — {{ session.frame_count }} frames
+                    </option>
+                    {% empty %}
+                    <option value="">No sessions</option>
+                    {% endfor %}
+                </select>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="stat-grid" style="grid-template-columns:1fr;">
+            <div class="stat-card">
+                <div class="stat-label">Peak Pressure</div>
+                <div class="stat-value" id="metric-peak">—</div>
+            </div>
+            <div class="stat-card accent">
+                <div class="stat-label">Contact Area</div>
+                <div class="stat-value" id="metric-contact">—</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-label">Risk Score</div>
+                <div class="stat-value" id="metric-risk">—</div>
+            </div>
+            <div class="gt-card" id="trend-warning" style="display:none;">
+                <div class="gt-card-body py-3">
+                    <span class="badge bg-warning text-dark">Trend Warning</span>
+                    <small class="d-block mt-1 text-muted">Predicted pressure may exceed safe levels.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="gt-card">
+            <div class="gt-card-header">
+                <h5>Metrics Over Time</h5>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary range-btn active" data-range="1h">1h</button>
+                    <button class="btn btn-outline-primary range-btn" data-range="6h">6h</button>
+                    <button class="btn btn-outline-primary range-btn" data-range="24h">24h</button>
+                    <button class="btn btn-outline-primary range-btn" data-range="1w">1w</button>
+                </div>
+            </div>
+            <div class="gt-card-body">
+            <div class="row g-3">
+                <div class="col-md-4"><canvas id="chart-peak"></canvas></div>
+                <div class="col-md-4"><canvas id="chart-contact"></canvas></div>
+                <div class="col-md-4"><canvas id="chart-risk"></canvas></div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        {% include 'components/comment_thread.html' %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.DASHBOARD_CONFIG = {
+        patientId: {{ patient_id }},
+        initialSessionId: {% if latest_session %}{{ latest_session.id }}{% else %}null{% endif %},
+        initialFrameId: {% if latest_frame %}{{ latest_frame.id }}{% else %}null{% endif %},
+        role: 'patient',
+        csrfToken: '{{ csrf_token }}',
+    };
+</script>
+<script src="/static/js/heatmap.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/comments.js"></script>
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

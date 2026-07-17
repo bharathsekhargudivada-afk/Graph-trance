@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Create User — Graphene Trace{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Create User</h2>
+        <p class="subtitle">Add a new patient, clinician, or admin account</p>
+    </div>
+    <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-gt-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="form-page">
+    <div class="gt-card">
+        <div class="gt-card-body">
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Role</label>
+                        <select name="role" class="form-select" id="role-select">
+                            <option value="PATIENT">Patient</option>
+                            <option value="CLINICIAN">Clinician</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Password</label>
+                        <input type="password" name="password" class="form-control" value="graphene123">
+                    </div>
+                    <div class="col-md-6" id="sensor-field">
+                        <label class="form-label fw-semibold">Sensor User ID</label>
+                        <input type="text" name="sensor_user_id" class="form-control" maxlength="8" placeholder="e.g. de0e9b2c">
+                    </div>
+                    <div class="col-md-6" id="clinician-field">
+                        <label class="form-label fw-semibold">Assigned Clinician</label>
+                        <select name="clinician" class="form-select">
+                            {% for c in clinicians %}
+                            <option value="{{ c.id }}">{{ c.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-gt-primary">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — Graphene Trace{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>System Overview</h2>
+        <p class="subtitle">Dataset monitoring, user management &amp; platform health</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'accounts:admin_upload' %}" class="btn btn-gt-primary"><i class="bi bi-cloud-upload"></i> Upload CSV</a>
+        <a href="{% url 'accounts:admin_create_user' %}" class="btn btn-gt-outline"><i class="bi bi-person-plus"></i> Create User</a>
+    </div>
+</div>
+
+<!-- Key metrics -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Frames</div>
+        <div class="stat-value">{{ stats.frame_count|floatformat:0 }}</div>
+        <i class="bi bi-grid-3x3 stat-icon"></i>
+    </div>
+    <div class="stat-card accent">
+        <div class="stat-label">Dataset Coverage</div>
+        <div class="stat-value">{{ stats.coverage_pct }}%</div>
+        <i class="bi bi-pie-chart stat-icon"></i>
+    </div>
+    <div class="stat-card success">
+        <div class="stat-label">Sessions</div>
+        <div class="stat-value">{{ stats.session_count }}</div>
+        <i class="bi bi-calendar-check stat-icon"></i>
+    </div>
+    <div class="stat-card warning">
+        <div class="stat-label">Alerts</div>
+        <div class="stat-value">{{ stats.alert_count }}</div>
+        <i class="bi bi-exclamation-triangle stat-icon"></i>
+    </div>
+    <div class="stat-card danger">
+        <div class="stat-label">DB Size</div>
+        <div class="stat-value">{{ stats.db_size_mb }}<small style="font-size:0.9rem"> MB</small></div>
+        <i class="bi bi-hdd stat-icon"></i>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Dataset coverage matrix -->
+    <div class="col-lg-7">
+        <div class="gt-card">
+            <div class="gt-card-header">
+                <h5><i class="bi bi-table me-2"></i>Dataset Coverage Matrix</h5>
+                <span class="badge bg-{% if stats.coverage_pct == 100 %}success{% else %}warning{% endif %}">
+                    {{ stats.imported_files }} / {{ stats.expected_files }} files
+                </span>
+            </div>
+            <div class="gt-card-body">
+                {% if coverage_matrix %}
+                <div class="coverage-grid mb-3">
+                    <div class="cell header patient-label">Patient</div>
+                    {% for d in coverage_dates %}
+                    <div class="cell header">{{ d|date:"d M" }}</div>
+                    {% endfor %}
+                    {% for row in coverage_matrix %}
+                    <div class="cell patient-label">
+                        {{ row.patient.username|default:row.user_id }}
+                        <br><small class="text-muted">{{ row.user_id }}</small>
+                    </div>
+                    {% for cell in row.cells %}
+                    <div class="cell {% if cell.imported %}imported{% else %}missing{% endif %}" title="{{ cell.filename }}">
+                        {% if cell.imported %}<i class="bi bi-check-lg"></i>{% else %}<i class="bi bi-x-lg"></i>{% endif %}
+                    </div>
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+                <div class="d-flex gap-3 small text-muted">
+                    <span><span class="status-dot ok"></span> Imported</span>
+                    <span><span class="status-dot missing"></span> Missing</span>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No CSV files found in GTLB-Data folder.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="gt-card mt-4">
+            <div class="gt-card-header">
+                <h5><i class="bi bi-bar-chart me-2"></i>Frames per Patient</h5>
+            </div>
+            <div class="gt-card-body">
+                <canvas id="chart-patient-frames" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="col-lg-5">
+        <div class="gt-card mb-4">
+            <div class="gt-card-header">
+                <h5><i class="bi bi-heart-pulse me-2"></i>Platform Health</h5>
+            </div>
+            <div class="gt-card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Users</span><strong>{{ stats.user_count }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Patients</span><strong>{{ stats.patient_count }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Clinicians</span><strong>{{ stats.clinician_count }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Metrics computed</span><strong>{{ stats.metric_count|floatformat:0 }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Unacknowledged alerts</span>
+                        <strong class="{% if stats.unacked_alerts %}text-danger{% endif %}">{{ stats.unacked_alerts }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2">
+                        <span>Patient comments</span><strong>{{ stats.pending_comments }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="gt-card">
+            <div class="gt-card-header">
+                <h5><i class="bi bi-graph-up me-2"></i>Sessions by Date</h5>
+            </div>
+            <div class="gt-card-body">
+                <canvas id="chart-sessions-date" height="160"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Patient stats table -->
+<div class="gt-card mt-4">
+    <div class="gt-card-header">
+        <h5><i class="bi bi-people me-2"></i>Patient Data Summary</h5>
+    </div>
+    <div class="gt-card-body p-0">
+        <table class="gt-table mb-0">
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Sensor ID</th>
+                    <th>Sessions</th>
+                    <th>Frames</th>
+                    <th>Alerts</th>
+                    <th>Avg Risk</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in patient_stats %}
+                <tr>
+                    <td><strong>{{ p.username }}</strong></td>
+                    <td><code>{{ p.sensor_user_id|default:"—" }}</code></td>
+                    <td>{{ p.session_count }}</td>
+                    <td>{{ p.frame_count|floatformat:0 }}</td>
+                    <td>{{ p.alert_count }}</td>
+                    <td>{{ p.avg_risk|floatformat:1|default:"—" }} / 10</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-muted p-3">No patient data yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent imports -->
+<div class="gt-card mt-4">
+    <div class="gt-card-header">
+        <h5><i class="bi bi-clock-history me-2"></i>Import History</h5>
+    </div>
+    <div class="gt-card-body p-0">
+        <table class="gt-table mb-0">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Patient</th>
+                    <th>Session Date</th>
+                    <th>Frames</th>
+                    <th>Uploaded</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recent_sessions %}
+                <tr>
+                    <td><code class="small">{{ s.filename }}</code></td>
+                    <td>{{ s.patient.username }}</td>
+                    <td>{{ s.date|date:"d M Y" }}</td>
+                    <td>{{ s.frame_count|floatformat:0 }}</td>
+                    <td>{{ s.uploaded_at|date:"d M Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-muted p-3">No sessions imported. <a href="{% url 'accounts:admin_upload' %}">Upload CSVs</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Users -->
+<div class="gt-card mt-4">
+    <div class="gt-card-header">
+        <h5><i class="bi bi-person-gear me-2"></i>User Management</h5>
+        <a href="{% url 'accounts:admin_create_user' %}" class="btn btn-sm btn-gt-outline">Add User</a>
+    </div>
+    <div class="gt-card-body p-0">
+        <table class="gt-table mb-0">
+            <thead><tr><th>Username</th><th>Role</th><th>Sensor ID</th><th>Email</th></tr></thead>
+            <tbody>
+            {% for u in users %}
+            <tr>
+                <td><strong>{{ u.username }}</strong></td>
+                <td>
+                    <span class="badge-role badge-{% if u.role == 'PATIENT' %}patient{% elif u.role == 'CLINICIAN' %}clinician{% else %}admin{% endif %}">
+                        {{ u.role }}
+                    </span>
+                </td>
+                <td><code>{{ u.sensor_user_id|default:"—" }}</code></td>
+                <td class="text-muted">{{ u.email|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ patient_stats|json_script:"patient-stats-data" }}
+{{ sessions_by_date|json_script:"sessions-date-data" }}
+<script src="/static/js/admin_monitor.js"></script>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Login — Graphene Trace{% endblock %}
+{% block public_content %}
+<div class="login-page">
+    <div class="login-card">
+        <div class="brand-icon"><i class="bi bi-activity"></i></div>
+        <h2 class="text-center mb-1" style="font-weight:700;">Graphene Trace</h2>
+        <p class="text-center text-muted mb-4">Sensore Pressure Monitoring Platform</p>
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} py-2">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% if form.errors %}
+        <div class="alert alert-danger py-2">Invalid username or password.</div>
+        {% endif %}
+        <form method="post" action="{% url 'accounts:login' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input type="text" name="username" class="form-control form-control-lg" required autofocus placeholder="Enter username">
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Password</label>
+                <input type="password" name="password" class="form-control form-control-lg" required placeholder="Enter password">
+            </div>
+            <button type="submit" class="btn btn-gt-primary w-100 btn-lg">Sign In</button>
+        </form>
+        <div class="mt-4 p-3 rounded-3" style="background:#f8fafc; font-size:0.8rem;">
+            <strong class="d-block mb-2 text-muted">Demo accounts</strong>
+            <div class="row g-2 text-muted">
+                <div class="col-6"><code>admin</code> — Admin</div>
+                <div class="col-6"><code>clinician</code> — Clinician</div>
+                <div class="col-12"><code>patient1</code>–<code>patient5</code> — Patients</div>
+                <div class="col-12">Password: <code>graphene123</code></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

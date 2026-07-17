@@ -1,0 +1,41 @@
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <h1><i class="bi bi-activity"></i> Graphene Trace</h1>
+        <small>Sensore Pressure Platform</small>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">Navigation</div>
+        {% if user.role == 'PATIENT' %}
+        <a href="{% url 'accounts:patient_dashboard' %}" class="{% if request.resolver_match.url_name == 'patient_dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2"></i> My Dashboard
+        </a>
+        {% elif user.role == 'CLINICIAN' %}
+        <a href="{% url 'accounts:clinician_dashboard' %}" class="{% if request.resolver_match.url_name == 'clinician_dashboard' %}active{% endif %}">
+            <i class="bi bi-people"></i> Patients
+        </a>
+        {% elif user.role == 'ADMIN' %}
+        <a href="{% url 'accounts:admin_dashboard' %}" class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i> Overview
+        </a>
+        <a href="{% url 'accounts:admin_upload' %}" class="{% if request.resolver_match.url_name == 'admin_upload' %}active{% endif %}">
+            <i class="bi bi-cloud-upload"></i> Upload Data
+        </a>
+        <a href="{% url 'accounts:admin_create_user' %}" class="{% if request.resolver_match.url_name == 'admin_create_user' %}active{% endif %}">
+            <i class="bi bi-person-plus"></i> Create User
+        </a>
+        {% endif %}
+        <div class="nav-label mt-3">System</div>
+        <form method="post" action="{% url 'accounts:logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-logout-btn">
+                <i class="bi bi-box-arrow-right"></i> Sign Out
+            </button>
+        </form>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-badge">
+            <strong>{{ user.get_full_name|default:user.username }}</strong><br>
+            <span class="opacity-75">{{ user.get_role_display|default:user.role }}</span>
+        </div>
+    </div>
+</aside>

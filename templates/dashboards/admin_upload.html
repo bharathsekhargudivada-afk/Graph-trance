@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Upload Data — Graphene Trace{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Upload Sensor Data</h2>
+        <p class="subtitle">Import CSV files from Sensore mats — format: <code>{sensor_id}_{YYYYMMDD}.csv</code></p>
+    </div>
+    <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-gt-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="gt-card">
+            <div class="gt-card-header"><h5>Upload Files</h5></div>
+            <div class="gt-card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">CSV Files</label>
+                        <input type="file" name="csv_files" class="form-control" accept=".csv" multiple required>
+                        <div class="form-text">Select one or more sensor CSV files to import.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">If file already exists</label>
+                        <div class="d-flex flex-column gap-2">
+                            <label class="d-flex align-items-start gap-2 p-3 rounded border cursor-pointer" style="cursor:pointer;">
+                                <input type="radio" name="import_mode" value="skip" checked class="mt-1">
+                                <div>
+                                    <strong>Skip existing</strong> <span class="badge bg-secondary">Recommended</span>
+                                    <div class="small text-muted">Keep current data, ignore duplicates (no error).</div>
+                                </div>
+                            </label>
+                            <label class="d-flex align-items-start gap-2 p-3 rounded border" style="cursor:pointer;">
+                                <input type="radio" name="import_mode" value="replace" class="mt-1">
+                                <div>
+                                    <strong>Replace existing</strong>
+                                    <div class="small text-muted">Delete old session and re-import from file.</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-gt-primary"><i class="bi bi-cloud-upload"></i> Import Files</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="gt-card">
+            <div class="gt-card-header"><h5>Current Dataset Status</h5></div>
+            <div class="gt-card-body">
+                <div class="stat-card mb-3" style="box-shadow:none;border:1px solid var(--gt-border);">
+                    <div class="stat-label">Coverage</div>
+                    <div class="stat-value">{{ coverage_pct }}%</div>
+                </div>
+                <ul class="list-unstyled small mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Frames in database</span><strong>{{ stats.frame_count|floatformat:0 }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span>Sessions</span><strong>{{ stats.session_count }}</strong>
+                    </li>
+                    <li class="d-flex justify-content-between py-2">
+                        <span>Database size</span><strong>{{ stats.db_size_mb }} MB</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

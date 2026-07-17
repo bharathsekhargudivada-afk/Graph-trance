@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Clinician Dashboard — Graphene Trace{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-3">
+        <div class="gt-card">
+            <div class="gt-card-header"><h5>My Patients</h5></div>
+            <div class="list-group list-group-flush">
+                {% for p in patients %}
+                <a href="?patient={{ p.id }}" class="list-group-item list-group-item-action border-0 {% if selected_patient and selected_patient.id == p.id %}active{% endif %}">
+                    <i class="bi bi-person me-2"></i>{{ p.get_full_name|default:p.username }}
+                </a>
+                {% empty %}
+                <p class="text-muted small p-3 mb-0">No patients assigned.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% if selected_patient %}
+        <div class="gt-card mt-3">
+            <div class="gt-card-body">
+            <a href="/reports/patient/{{ selected_patient.id }}/daily/" class="btn btn-gt-outline w-100" target="_blank">
+                <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+            </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-9">
+        {% if selected_patient %}
+        <div class="page-header mb-3">
+            <div>
+                <h2>{{ selected_patient.get_full_name|default:selected_patient.username }}</h2>
+                <p class="subtitle">Sensor ID: <code>{{ selected_patient.sensor_user_id }}</code></p>
+            </div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="gt-card">
+                    <div class="gt-card-header"><h5>Pressure Heatmap</h5></div>
+                    <div class="gt-card-body">
+                    <div id="heatmap-container"></div>
+                    <input type="range" class="form-range timeline-slider mt-3" id="frame-slider" min="0" max="0" value="0">
+                    <select id="session-select" class="form-select mt-2">
+                        {% for session in sessions %}
+                        <option value="{{ session.id }}" {% if latest_session and session.id == latest_session.id %}selected{% endif %}>
+                            {{ session.date }} — {{ session.frame_count }} frames
+                        </option>
+                        {% empty %}
+                        <option value="">No sessions</option>
+                        {% endfor %}
+                    </select>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="stat-grid" style="grid-template-columns:1fr;">
+                    <div class="stat-card"><div class="stat-label">Peak Pressure</div><div class="stat-value" id="metric-peak">—</div></div>
+                    <div class="stat-card accent"><div class="stat-label">Contact Area</div><div class="stat-value" id="metric-contact">—</div></div>
+                    <div class="stat-card warning"><div class="stat-label">Risk Score</div><div class="stat-value" id="metric-risk">—</div></div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="gt-card">
+                    <div class="gt-card-header">
+                        <h5>Metrics Over Time</h5>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary range-btn active" data-range="1h">1h</button>
+                            <button class="btn btn-outline-primary range-btn" data-range="6h">6h</button>
+                            <button class="btn btn-outline-primary range-btn" data-range="24h">24h</button>
+                            <button class="btn btn-outline-primary range-btn" data-range="1w">1w</button>
+                        </div>
+                    </div>
+                    <div class="gt-card-body row g-3">
+                        <div class="col-md-4"><canvas id="chart-peak"></canvas></div>
+                        <div class="col-md-4"><canvas id="chart-contact"></canvas></div>
+                        <div class="col-md-4"><canvas id="chart-risk"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="gt-card"><div class="gt-card-body text-center py-5 text-muted">
+            <i class="bi bi-people fs-1 d-block mb-2"></i>Select a patient from the list to view their pressure data.
+        </div></div>
+        {% endif %}
+
+        <div class="gt-card mt-4">
+            <div class="gt-card-header"><h5><i class="bi bi-inbox me-2"></i>Comments Inbox</h5></div>
+            <div class="gt-card-body">
+            {% for comment in comments %}
+            <div class="border-bottom py-3">
+                <strong>{{ comment.patient.username }}</strong>
+                <small class="text-muted">— Frame {{ comment.frame.frame_index }} at {{ comment.frame.timestamp }}</small>
+                <p class="mb-2 mt-1">{{ comment.text }}</p>
+                {% for reply in comment.replies.all %}
+                <div class="ms-3 p-2 rounded bg-light small"><i class="bi bi-reply"></i> <strong>{{ reply.clinician.username }}</strong>: {{ reply.text }}</div>
+                {% endfor %}
+                <form class="reply-form mt-2" data-comment-id="{{ comment.id }}">
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control reply-input" placeholder="Reply as clinician...">
+                        <button class="btn btn-gt-primary">Reply</button>
+                    </div>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-muted mb-0">No patient comments yet.</p>
+            {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if selected_patient %}
+<script>
+    window.DASHBOARD_CONFIG = {
+        patientId: {{ selected_patient.id }},
+        initialSessionId: {% if latest_session %}{{ latest_session.id }}{% else %}null{% endif %},
+        initialFrameId: {% if latest_frame %}{{ latest_frame.id }}{% else %}null{% endif %},
+        role: 'clinician',
+        csrfToken: '{{ csrf_token }}',
+    };
+</script>
+<script src="/static/js/heatmap.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/comments.js"></script>
+{% endif %}
+{% endblock %}
